@@ -222,6 +222,7 @@ config.json
 /output/
 generated_certificates/
 .pyembed/
+.uv/
 
 # Integration test artifacts (generated PDFs + HTML report; not committed)
 /tests/output/
