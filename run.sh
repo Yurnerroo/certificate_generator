@@ -1,50 +1,72 @@
 #!/usr/bin/env bash
+# Sets up (if needed) and starts the Certificate Generator.
+# No pre-installed Python is required: a private copy of "uv" (a small,
+# self-contained Python manager) is downloaded into .uv/ on first run, and
+# uv in turn downloads Python and the app's dependencies. Nothing is
+# installed system-wide and no admin rights are needed.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-VENV_DIR=".venv"
-PYTHON="$VENV_DIR/bin/python"
+UV_VERSION="0.11.32"
+PY_VERSION="3.12"
+TOOLS_DIR="$PWD/.uv"
+UV="$TOOLS_DIR/bin/uv"
 
-if ! command -v python3 >/dev/null 2>&1; then
-    echo "Python 3 was not found on this system."
-    echo
-    case "$(uname -s)" in
-        Darwin)
-            echo "Install it with Homebrew:  brew install python"
-            echo "or download it from:       https://www.python.org/downloads/macos/"
-            ;;
-        Linux)
-            echo "Install it with your package manager, e.g.:"
-            echo "  sudo apt install python3 python3-venv   (Debian/Ubuntu)"
-            echo "  sudo dnf install python3                (Fedora)"
-            ;;
+# Keep uv's Python downloads inside this folder, and never use whatever
+# Python happens to be on the system (it may be too old or broken).
+export UV_PYTHON_INSTALL_DIR="$TOOLS_DIR/python"
+export UV_PYTHON_PREFERENCE="only-managed"
+
+download() {
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL "$1" -o "$2"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q "$1" -O "$2"
+    else
+        echo "Neither curl nor wget is available to download files." >&2
+        return 1
+    fi
+}
+
+if [ ! -x "$UV" ]; then
+    case "$(uname -s)-$(uname -m)" in
+        Darwin-arm64)               TARGET="aarch64-apple-darwin" ;;
+        Darwin-x86_64)              TARGET="x86_64-apple-darwin" ;;
+        Linux-x86_64)               TARGET="x86_64-unknown-linux-gnu" ;;
+        Linux-aarch64|Linux-arm64)  TARGET="aarch64-unknown-linux-gnu" ;;
         *)
-            echo "Download it from: https://www.python.org/downloads/"
+            echo "Unsupported system: $(uname -s) $(uname -m)" >&2
+            exit 1
             ;;
     esac
-    echo
-    echo "Then run this script again."
-    exit 1
+
+    echo "First run: downloading the Python manager (uv $UV_VERSION, one-time)..."
+    mkdir -p "$TOOLS_DIR/bin"
+    ARCHIVE="$TOOLS_DIR/uv.tar.gz"
+    if ! download "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$TARGET.tar.gz" "$ARCHIVE"; then
+        echo
+        echo "Download failed. Check your internet connection and run this script again."
+        exit 1
+    fi
+    # The archive holds a single folder "uv-<target>/" with the uv binaries.
+    tar -xzf "$ARCHIVE" -C "$TOOLS_DIR/bin" --strip-components=1
+    rm -f "$ARCHIVE"
 fi
 
-if [ ! -x "$PYTHON" ]; then
-    echo "Creating virtual environment..."
-    python3 -m venv "$VENV_DIR"
+if [ ! -x ".venv/bin/python" ]; then
+    echo "Setting up Python $PY_VERSION (one-time, may take a minute)..."
+    rm -rf .venv
+    "$UV" venv --quiet --python "$PY_VERSION" .venv
 fi
 
 echo "Installing dependencies..."
-"$PYTHON" -m pip install --quiet --upgrade pip
-if ! "$PYTHON" -m pip install --quiet -r requirements.txt; then
+if ! "$UV" pip install --quiet --python .venv/bin/python -r requirements.txt; then
     echo
     echo "Dependency installation failed. Re-running with full output so you can see why:"
     echo
-    "$PYTHON" -m pip install -r requirements.txt
+    "$UV" pip install --python .venv/bin/python -r requirements.txt || true
     echo
-    echo "A common cause is no internet access, a blocked/very restrictive"
-    echo "network, or missing build tools for a package with no pre-built wheel"
-    echo "for your platform."
-    echo "On Debian/Ubuntu try:  sudo apt install build-essential python3-dev"
-    echo "On macOS try:          xcode-select --install"
+    echo "A common cause is no internet access or a network that blocks pypi.org."
     exit 1
 fi
 
@@ -62,4 +84,4 @@ open_browser() {
 
 echo "Starting Certificate Generator at http://127.0.0.1:8000 ..."
 open_browser &
-exec "$PYTHON" -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+exec .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000

@@ -14,51 +14,50 @@ still too large, the font size is shrunk until everything fits neatly inside its
 
 ## Requirements
 
-- Python 3.9+ (Windows, macOS, or Linux) — **not required on Windows**, see below.
-- Internet access is only needed for the optional auto-translation of course
-  title/location into English — everything else, including transliteration of
-  names, works fully offline.
+- **Nothing to install beforehand** — not even Python. Works on Windows, macOS and Linux.
+- Internet access the first time you run it (to download Python and the
+  dependencies), and for the optional auto-translation of course
+  title/location into English. Everything else, including transliteration
+  of names, works fully offline.
 
-### No Python installed? (Windows)
-
-`run.bat` works even without Python pre-installed: if it can't find a system
-Python, it automatically downloads a small (~11 MB), private, portable Python
-runtime into a local `.pyembed/` folder — no admin rights, no installer, and
-nothing is added to your system PATH. This only happens once; subsequent runs
-reuse it. Internet access is required for this one-time download only. The
-portable runtime doesn't include `tkinter`, so the "Browse..." folder-picker
-dialog isn't available in that mode — just paste the output folder path into
-the text field instead.
+On the first run, the launcher downloads [uv](https://github.com/astral-sh/uv)
+(a small, self-contained Python manager) into a local `.uv/` folder, and uv
+downloads a private copy of Python 3.12 and the dependencies. No admin rights
+or installer are needed, nothing is added to your system PATH, and any Python
+already on your computer is left alone. Later runs reuse everything and start
+in seconds. To remove it all, just delete the project folder.
 
 ## Quick start
 
-**Windows**
+**Windows** — double-click `run.bat`, or from a terminal in the project folder:
 
 ```
 run.bat
 ```
 
-**macOS / Linux**
+**macOS / Linux** — from a terminal in the project folder:
 
 ```
-chmod +x run.sh   # first time only
 ./run.sh
 ```
 
+(If you get "Permission denied", run `chmod +x run.sh` once, or use `bash run.sh`.)
+
 Either script will:
 
-1. Create a local virtual environment (`.venv/`) if one doesn't already exist.
-2. Install dependencies from `requirements.txt`.
-3. Start the app with `uvicorn` on `http://127.0.0.1:8000`.
-4. Open that URL in your default browser automatically.
+1. Download uv and Python into `.uv/` (first run only).
+2. Create a local virtual environment (`.venv/`) if one doesn't already exist.
+3. Install dependencies from `requirements.txt`.
+4. Start the app with `uvicorn` on `http://127.0.0.1:8000` and open it in your
+   default browser.
 
 To stop the server, close the terminal window or press `Ctrl+C`.
 
 ### Windows: `run.bat` does nothing / console flashes and closes instantly?
 
 Some antivirus/endpoint-security products block `.bat` script execution
-outright (with no visible error). If that happens, use the included
-PowerShell equivalent instead — it does exactly the same thing:
+outright (with no visible error). If that happens, run the PowerShell script
+directly (`run.bat` only calls it anyway):
 
 ```
 Right-click run.ps1 → "Run with PowerShell"
@@ -70,7 +69,7 @@ or from an already-open PowerShell window:
 powershell -ExecutionPolicy Bypass -File run.ps1
 ```
 
-### Manual setup (alternative)
+### Manual setup (alternative, if you already have Python 3.9+)
 
 ```
 python -m venv .venv
@@ -135,7 +134,7 @@ design_assets/                 Certificate template, logo, layout spec, fonts, r
 tests/                          Integration test suite (see "Running tests" below)
 requirements.txt
 requirements-dev.txt             Extra dependencies needed only to run the test suite
-run.bat / run.sh                Launcher scripts
+run.sh / run.ps1 / run.bat      Launcher scripts (run.bat just calls run.ps1)
 ```
 
 ## Running tests
@@ -145,11 +144,16 @@ reported layout bugs (long names/titles, every month's date string, the location
 overlap, and the exact background color match), so regressions are caught automatically.
 
 ```
-python -m venv .venv                     # if not already created
-.venv\Scripts\activate                   # Windows
-source .venv/bin/activate                # macOS/Linux
-pip install -r requirements-dev.txt
-pytest --html=tests/report.html --self-contained-html
+# run ./run.sh (or run.bat) once first, so .uv/ and .venv/ exist, then:
+
+# macOS / Linux
+UV_PYTHON_INSTALL_DIR=.uv/python .uv/bin/uv pip install --python .venv/bin/python -r requirements-dev.txt
+.venv/bin/python -m pytest --html=tests/report.html --self-contained-html
+
+# Windows (PowerShell)
+$env:UV_PYTHON_INSTALL_DIR = ".uv\python"
+.uv\bin\uv.exe pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
+.venv\Scripts\python.exe -m pytest --html=tests/report.html --self-contained-html
 ```
 
 This generates real PDF certificates for every test case under `tests/output/` (so you can
