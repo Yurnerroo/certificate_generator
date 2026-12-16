@@ -1,0 +1,86 @@
+name: Build Windows app
+
+# Builds CertificateGenerator-windows.zip (a folder with
+# CertificateGenerator.exe; no Python needed on the target computer).
+# - On every PR / push to main: build + smoke test, zip available under
+#   the run's "Artifacts".
+# - On a tag like v1.0.0: the zip is also attached to a GitHub Release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write  # needed to create the release on tags
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt -r requirements-build.txt
+
+      - name: Build
+        run: python scripts/build_exe.py
+
+      - name: Smoke test the packaged app
+        shell: pwsh
+        run: |
+          $exe = "dist\CertificateGenerator\CertificateGenerator.exe"
+          $p = Start-Process $exe -ArgumentList "--no-browser","--port","8765" -PassThru
+          try {
+            $ok = $false
+            foreach ($i in 1..30) {
+              Start-Sleep -Seconds 1
+              try {
+                $r = Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/
+                if ($r.StatusCode -eq 200) { $ok = $true; break }
+              } catch {}
+            }
+            if (-not $ok) { throw "App did not start" }
+
+            $body = @{
+              recipients    = @(@{ name_uk = "Іван Петренко"; name_en = "" })
+              title_uk      = "Тренінг"; title_en = "Training"
+              location_uk   = "м. Київ"; location_en = "Kyiv"
+              month         = 7; year = 2026
+              output_folder = "$env:RUNNER_TEMP\certs"
+            } | ConvertTo-Json -Depth 3
+            $bytes = [Text.Encoding]::UTF8.GetBytes($body)
+            $res = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8765/api/generate `
+              -ContentType "application/json; charset=utf-8" -Body $bytes
+            if (-not $res.success) { throw "Generation failed: $($res | ConvertTo-Json)" }
+            if (-not (Test-Path "$env:RUNNER_TEMP\certs\01_Ivan_Petrenko.pdf")) { throw "PDF not created" }
+            Write-Host "Smoke test OK: $($res.files -join ', ')"
+          } finally {
+            Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+          }
+          # Don't ship the config.json written by the test run.
+          Remove-Item "dist\CertificateGenerator\config.json" -ErrorAction SilentlyContinue
+
+      - name: Zip
+        shell: pwsh
+        run: |
+          Copy-Item "packaging\README.txt" "dist\CertificateGenerator\"
+          Compress-Archive -Path "dist\CertificateGenerator" -DestinationPath "CertificateGenerator-windows.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CertificateGenerator-windows
+          path: CertificateGenerator-windows.zip
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: CertificateGenerator-windows.zip

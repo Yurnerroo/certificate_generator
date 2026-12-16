@@ -15,6 +15,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app import config
+from app.paths import DESIGN_ASSETS_DIR, STATIC_DIR, TEMPLATES_DIR
 from app.services import dates as dates_service
 from app.services.certificate import CertificateFields, render_certificate
 from app.services.transliteration import transliterate_name
@@ -23,15 +24,12 @@ from app.services.translation import translate_uk_to_en
 logger = logging.getLogger("certificate_generator")
 logging.basicConfig(level=logging.INFO)
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DESIGN_ASSETS_DIR = PROJECT_ROOT / "design_assets"
-
 app = FastAPI(title="Certificate Generator")
 
 app.mount("/design_assets", StaticFiles(directory=str(DESIGN_ASSETS_DIR)), name="design_assets")
-app.mount("/static", StaticFiles(directory=str(PROJECT_ROOT / "app" / "static")), name="static")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-templates = Jinja2Templates(directory=str(PROJECT_ROOT / "app" / "templates"))
+templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 _INVALID_FILENAME_CHARS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 

@@ -24,8 +24,8 @@ import img2pdf
 import pikepdf
 from PIL import Image, ImageDraw, ImageFont
 
-_PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-_ASSETS_DIR = _PROJECT_ROOT / "design_assets"
+from app.paths import DESIGN_ASSETS_DIR as _ASSETS_DIR
+
 _FONTS_DIR = _ASSETS_DIR / "fonts"
 
 # The reference design's PDF draws its decorations as vector shapes tagged

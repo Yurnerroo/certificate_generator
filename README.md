@@ -12,6 +12,45 @@ exact coordinates and fonts extracted from the original certificate PDF
 (`design_assets/layout_spec.json`). Long names/titles are automatically wrapped and, if
 still too large, the font size is shrunk until everything fits neatly inside its box.
 
+## Windows: ready-to-run app (recommended for end users)
+
+No Python, no scripts, no internet needed to start it.
+
+1. Download `CertificateGenerator-windows.zip` from the
+   [latest release](https://github.com/Yurnerroo/certificate_generator/releases/latest).
+2. Unzip it anywhere (not run from inside the zip).
+3. Double-click `CertificateGenerator\CertificateGenerator.exe`. The form opens
+   in the browser; close the console window to quit.
+
+The first time, Windows SmartScreen may say "Windows protected your PC",
+because the app isn't code-signed: click **More info → Run anyway**. The zip
+includes a `README.txt` with these instructions in Ukrainian for end users.
+The last-used output folder is saved in `config.json` next to the `.exe`.
+
+### Building and releasing the .exe
+
+The [`Build Windows app`](.github/workflows/build-windows.yml) GitHub Actions
+workflow builds the app with PyInstaller (`scripts/build_exe.py`), starts it
+and generates a test certificate to make sure it works, then zips it:
+
+- On every PR and push to `main`, the zip is available under the workflow
+  run's **Artifacts**.
+- To publish a release, push a version tag; the zip is attached to it:
+
+  ```
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+
+To build locally on Windows instead:
+`pip install -r requirements.txt -r requirements-build.txt`, then
+`python scripts/build_exe.py` → `dist\CertificateGenerator\`.
+
+## Running from source
+
+The launcher scripts below are for developers, macOS/Linux, or if you
+prefer not to use the `.exe`.
+
 ## Requirements
 
 - **Nothing to install beforehand** — not even Python. Works on Windows, macOS and Linux.
@@ -123,6 +162,7 @@ The app validates input and reports problems in Ukrainian directly in the UI, in
 app/
   main.py                     FastAPI app: routes, request validation, orchestration
   config.py                   Persists the last-used output folder to config.json
+  paths.py                    Resource/data folder locations (source vs. packaged .exe)
   services/
     transliteration.py        UA -> Latin transliteration (Resolution No. 55/2010)
     translation.py            UA -> EN auto-translation with graceful fallback
@@ -135,6 +175,11 @@ tests/                          Integration test suite (see "Running tests" belo
 requirements.txt
 requirements-dev.txt             Extra dependencies needed only to run the test suite
 run.sh / run.ps1 / run.bat      Launcher scripts (run.bat just calls run.ps1)
+launcher.py                     Entry point of the packaged .exe
+scripts/build_exe.py            PyInstaller build of the .exe
+requirements-build.txt          Extra dependency needed only to build the .exe
+packaging/README.txt            Ukrainian end-user instructions shipped in the zip
+.github/workflows/              CI: builds, smoke-tests and releases the Windows .exe
 ```
 
 ## Running tests
