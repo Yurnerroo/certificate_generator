@@ -1,15 +1,14 @@
 """Small local config persistence (last-used output folder).
 
-Stored as a gitignored JSON file next to the project root so the app can
+Stored as a gitignored JSON file in the project folder (or next to the
+.exe in the packaged build) so the app can
 remember where the user last saved certificates, without any external
 dependency or database.
 """
 from __future__ import annotations
 
 import json
-from pathlib import Path
-
-_CONFIG_PATH = Path(__file__).resolve().parent.parent.parent / "config.json"
+from app.paths import CONFIG_PATH as _CONFIG_PATH
 
 
 def load_config() -> dict:
