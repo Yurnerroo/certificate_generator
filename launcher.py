@@ -38,6 +38,28 @@ def _find_free_port(start: int) -> int:
     raise RuntimeError("No free port found")
 
 
+def _send_logs_to_file() -> None:
+    """Keep the console clean: app warnings (e.g. a failed auto-translation,
+    which the form already shows) go to a log file next to the app instead."""
+    import logging
+    from logging.handlers import RotatingFileHandler
+
+    from app.paths import DATA_ROOT
+
+    root = logging.getLogger()
+    for handler in list(root.handlers):
+        root.removeHandler(handler)
+    try:
+        handler: logging.Handler = RotatingFileHandler(
+            DATA_ROOT / "certificate_generator.log",
+            maxBytes=1_000_000, backupCount=1, encoding="utf-8",
+        )
+    except OSError:
+        handler = logging.NullHandler()  # read-only folder: just drop logs
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root.addHandler(handler)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int)
@@ -49,6 +71,8 @@ def main() -> int:
     import uvicorn
 
     from app.main import app
+
+    _send_logs_to_file()
 
     port = args.port or _find_free_port(DEFAULT_PORT)
     url = f"http://{HOST}:{port}"
