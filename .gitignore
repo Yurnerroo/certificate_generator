@@ -219,6 +219,7 @@ __marimo__/
 
 # Certificate Generator app
 config.json
+certificate_generator.log*
 /output/
 generated_certificates/
 .pyembed/
