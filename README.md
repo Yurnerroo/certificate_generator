@@ -36,8 +36,8 @@ The [`Build Windows app`](.github/workflows/build-windows.yml) GitHub Actions
 workflow builds the app with PyInstaller (`scripts/build_exe.py`), starts it
 and generates a test certificate to make sure it works, then zips it:
 
-- On every PR and push to `main`, the zip is available under the workflow
-  run's **Artifacts**.
+- On every PR and push to `main`, the app is available under the workflow
+  run's **Artifacts** (a single zip containing the `CertificateGenerator` folder).
 - To publish a release, push a version tag; the zip is attached to it:
 
   ```
