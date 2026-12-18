@@ -35,7 +35,13 @@
         <div class="field-row">
             <section class="field-group">
                 <label for="location_uk">Локація <span class="required">*</span></label>
-                <input type="text" id="location_uk" name="location_uk" required placeholder="м. Івано-Франківськ, Україна">
+                <div class="autocomplete">
+                    <input type="text" id="location_uk" name="location_uk" required autocomplete="off"
+                           placeholder="Почніть вводити місто, напр. Рівне"
+                           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="city-suggestions">
+                    <ul id="city-suggestions" class="suggestions hidden" role="listbox"></ul>
+                </div>
+                <p class="hint">Оберіть місто зі списку — обидва поля заповняться самі. Якщо міста немає у списку, просто введіть локацію вручну.</p>
             </section>
             <section class="field-group">
                 <label for="location_en">Локація (англ.)</label>

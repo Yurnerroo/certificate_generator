@@ -169,3 +169,124 @@ form.addEventListener("submit", async (event) => {
         generateBtn.textContent = "Згенерувати сертифікати";
     }
 });
+
+
+// ---------------------------------------------------------------------------
+// City autocomplete for "Локація": pick a Ukrainian city from the official
+// list (app/static/ua_cities.json) and both fields are filled, e.g.
+// "м. Рівне, Україна" / "Rivne city, Ukraine". Anything not in the list is
+// simply kept as typed (and auto-translated on the server, as before).
+// ---------------------------------------------------------------------------
+const locationUkInput = document.getElementById("location_uk");
+const locationEnInput = document.getElementById("location_en");
+const suggestionsList = document.getElementById("city-suggestions");
+const MAX_SUGGESTIONS = 8;
+
+let cities = [];
+let currentMatches = [];
+let activeIndex = -1;
+
+fetch("/static/ua_cities.json")
+    .then((resp) => resp.json())
+    .then((data) => {
+        cities = data.cities.map((c) => ({ ...c, key: normalizeCity(c.uk) }));
+    })
+    .catch(() => { /* no list: the field just works as plain text */ });
+
+function normalizeCity(text) {
+    return text
+        .toLowerCase()
+        .replace(/[’ʼ`]/g, "'")
+        .replace(/^\s*(м\.|місто)\s*/, "")   // allow typing "м. Рівне"
+        .replace(/,.*$/, "")                    // ignore ", Україна"
+        .trim();
+}
+
+function findCities(query) {
+    const q = normalizeCity(query);
+    if (q.length < 2) return [];
+    const starts = cities.filter((c) => c.key.startsWith(q));
+    const contains = cities.filter((c) => !c.key.startsWith(q) && c.key.includes(q));
+    return starts.concat(contains).slice(0, MAX_SUGGESTIONS);
+}
+
+function showSuggestions(matches) {
+    currentMatches = matches;
+    activeIndex = -1;
+    suggestionsList.innerHTML = "";
+    matches.forEach((city, i) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        const name = document.createElement("span");
+        name.textContent = city.uk;
+        const region = document.createElement("span");
+        region.className = "region";
+        region.textContent = city.region;
+        li.append(name, region);
+        // mousedown (not click) so it fires before the input loses focus
+        li.addEventListener("mousedown", (event) => {
+            event.preventDefault();
+            pickCity(i);
+        });
+        suggestionsList.appendChild(li);
+    });
+    const open = matches.length > 0;
+    suggestionsList.classList.toggle("hidden", !open);
+    locationUkInput.setAttribute("aria-expanded", String(open));
+}
+
+function hideSuggestions() {
+    showSuggestions([]);
+}
+
+function highlight(index) {
+    const items = suggestionsList.querySelectorAll("li");
+    items.forEach((li, i) => li.classList.toggle("active", i === index));
+    if (items[index]) items[index].scrollIntoView({ block: "nearest" });
+    activeIndex = index;
+}
+
+function pickCity(index) {
+    const city = currentMatches[index];
+    if (!city) return;
+    locationUkInput.value = `м. ${city.uk}, Україна`;
+    // Fill English unless the user typed their own English text.
+    if (!locationEnInput.value.trim() || locationEnInput.dataset.autofilled === "1") {
+        locationEnInput.value = `${city.en} city, Ukraine`;
+        locationEnInput.dataset.autofilled = "1";
+    }
+    locationUkInput.dataset.autofilledFrom = locationUkInput.value;
+    hideSuggestions();
+}
+
+locationUkInput.addEventListener("input", () => {
+    // Ukrainian text edited after picking a city: drop the auto-filled
+    // English so it doesn't describe a different place.
+    if (locationEnInput.dataset.autofilled === "1" && locationUkInput.value !== locationUkInput.dataset.autofilledFrom) {
+        locationEnInput.value = "";
+        locationEnInput.dataset.autofilled = "";
+    }
+    showSuggestions(findCities(locationUkInput.value));
+});
+
+locationUkInput.addEventListener("keydown", (event) => {
+    if (suggestionsList.classList.contains("hidden")) return;
+    if (event.key === "ArrowDown") {
+        event.preventDefault();
+        highlight(Math.min(activeIndex + 1, currentMatches.length - 1));
+    } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        highlight(Math.max(activeIndex - 1, 0));
+    } else if (event.key === "Enter" && activeIndex >= 0) {
+        event.preventDefault();  // pick the city instead of submitting the form
+        pickCity(activeIndex);
+    } else if (event.key === "Escape") {
+        hideSuggestions();
+    }
+});
+
+locationUkInput.addEventListener("blur", hideSuggestions);
+
+locationEnInput.addEventListener("input", () => {
+    locationEnInput.dataset.autofilled = "";  // user's own English text wins
+});
