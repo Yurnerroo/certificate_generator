@@ -225,3 +225,48 @@ textarea {
     display: flex;
     gap: 10px;
 }
+
+/* City autocomplete for the "Локація" field */
+.autocomplete {
+    position: relative;
+}
+
+.suggestions {
+    position: absolute;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    top: 100%;
+    margin: 2px 0 0;
+    padding: 4px 0;
+    list-style: none;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.suggestions li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 7px 12px;
+    cursor: pointer;
+}
+
+.suggestions li .region {
+    color: #888;
+    font-size: 0.82rem;
+    white-space: nowrap;
+}
+
+.suggestions li.active,
+.suggestions li:hover {
+    background: #eeebfb;
+}
+
+.suggestions.hidden {
+    display: none;
+}

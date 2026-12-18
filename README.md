@@ -136,6 +136,13 @@ baked into the template image — it is not editable from the UI.
 | 6 | **Локація (англ.)** | Optional text input, same auto-translate-with-fallback behavior as field 4. |
 | 7 | **Дата (Місяць, Рік)** | A month dropdown (Ukrainian month names) and a year selector. Together they produce both the Ukrainian date string (e.g. `Липень, 2026`) and the English date string (e.g. `July, 2026`) automatically. |
 
+**City autocomplete (Локація):** start typing a city (e.g. `рів`) and pick it from the list
+— both fields are filled in the certificate format: `м. Рівне, Україна` / `Rivne city, Ukraine`.
+The list has all 461 cities of Ukraine from the official KATOTTG codifier
+(`app/static/ua_cities.json`, built by `scripts/build_city_list.py`; English names use the
+official transliteration). If the place isn't in the list, just type it as before — it is kept
+as typed and the English field is auto-translated.
+
 ### Output folder
 
 Use the **"Огляд..."** (Browse) button to open a native OS folder-picker dialog, or type/paste
