@@ -28,6 +28,24 @@ def _fix_capitalization(text: str) -> str:
     return _WORD_START_RE.sub(lambda m: m.group(1) + m.group(2).upper(), text)
 
 
+def to_sentence_case(text: str) -> str:
+    """'Effective Sales In The Showroom' -> 'Effective sales in the showroom'.
+
+    Used for training titles. Only words written like 'Word' (capital +
+    lowercase) are lowercased, so acronyms ('CRM', 'B2B') and mixed-case
+    names ('iPhone') are kept as they are.
+    """
+    words = text.split(" ")
+    out = []
+    for i, word in enumerate(words):
+        if i > 0 and len(word) > 1 and word[0].isupper() and word[1:].islower():
+            word = word[0].lower() + word[1:]
+        elif i == 0 and word[:1].islower():
+            word = word[0].upper() + word[1:]
+        out.append(word)
+    return " ".join(out)
+
+
 class TranslationResult:
     def __init__(self, text: str, warning: str | None = None):
         self.text = text

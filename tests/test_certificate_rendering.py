@@ -256,3 +256,60 @@ class TestLocationBox:
         min_x, min_y, max_x, _ = bbox
         assert min_y >= 520.0 - 1.0, f"location text rose above the signature-safe line (min_y={min_y})"
         assert max_x <= box_pt[2] + 1.0, f"location text overflowed box right edge (max_x={max_x})"
+
+
+class TestVectorOutputAndAlignment:
+    """The certificate is vector (real text, no full-page raster) and text in
+    the same row shares a baseline, whatever letters it starts with."""
+
+    @staticmethod
+    def _spans(pdf_path: Path) -> list[dict]:
+        import pymupdf
+
+        page = pymupdf.open(pdf_path)[0]
+        return [
+            s
+            for b in page.get_text("dict")["blocks"]
+            for line in b.get("lines", [])
+            for s in line["spans"]
+        ]
+
+    def test_dynamic_text_is_real_text(self, output_dir: Path):
+        out = output_dir / "cert.pdf"
+        render_certificate(make_fields(), out)
+        texts = [s["text"] for s in self._spans(out)]
+        assert "Коваль Марія" in texts
+        assert "Customer service standard" in texts
+
+    def test_location_and_date_share_baselines(self, output_dir: Path):
+        # lowercase location vs capitalised date: used to sit at different heights
+        out = output_dir / "cert.pdf"
+        render_certificate(
+            make_fields(location_uk="десь там", location_en="somewhere", date_uk="Листопад, 2026", date_en="November, 2026"),
+            out,
+        )
+        y = {s["text"]: s["origin"][1] for s in self._spans(out)}
+        assert y["десь там"] == pytest.approx(y["Листопад, 2026"], abs=0.05)
+        assert y["somewhere"] == pytest.approx(y["November, 2026"], abs=0.05)
+
+    def test_date_left_edge_matches_trainer_name(self, output_dir: Path):
+        out = output_dir / "cert.pdf"
+        render_certificate(make_fields(), out)
+        x = {s["text"]: s["origin"][0] for s in self._spans(out)}
+        assert x["Липень, 2026"] == pytest.approx(x["Михайло Зданевич"], abs=0.2)
+
+    def test_reference_text_lands_on_reference_baselines(self, output_dir: Path):
+        out = output_dir / "cert.pdf"
+        render_certificate(make_fields(), out)
+        y = {s["text"]: s["origin"][1] for s in self._spans(out)}
+        assert y["Customer service standard"] == pytest.approx(409.31, abs=0.1)
+        assert y["Коваль Марія"] == pytest.approx(170.12, abs=0.1)
+
+    def test_medium_title_stays_on_two_lines(self, output_dir: Path):
+        out = output_dir / "cert.pdf"
+        render_certificate(make_fields(title_uk="Результативні продажі у торговому залі"), out)
+        title_lines = [
+            s for s in self._spans(out)
+            if s["font"].startswith("Arimo") and 280 < s["origin"][1] < 452 and s["size"] > 20
+        ]
+        assert len(title_lines) == 2

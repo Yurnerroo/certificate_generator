@@ -19,7 +19,7 @@ from app.paths import DESIGN_ASSETS_DIR, STATIC_DIR, TEMPLATES_DIR
 from app.services import dates as dates_service
 from app.services.certificate import CertificateFields, render_certificate
 from app.services.transliteration import transliterate_name
-from app.services.translation import translate_uk_to_en
+from app.services.translation import to_sentence_case, translate_uk_to_en
 
 logger = logging.getLogger("certificate_generator")
 logging.basicConfig(level=logging.INFO)
@@ -162,7 +162,9 @@ async def generate(payload: GenerateRequest):
     title_en = payload.title_en.strip()
     if not title_en:
         result = translate_uk_to_en(title_uk, "Назва тренінгу")
-        title_en = result.text
+        # Titles are written in sentence case ("Effective sales in the
+        # showroom"); translators often return Title Case.
+        title_en = to_sentence_case(result.text)
         if result.warning:
             warnings.append(result.warning)
 
