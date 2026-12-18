@@ -2,8 +2,8 @@ name: Build Windows app
 
 # Builds CertificateGenerator-windows.zip (a folder with
 # CertificateGenerator.exe; no Python needed on the target computer).
-# - On every PR / push to main: build + smoke test, zip available under
-#   the run's "Artifacts".
+# - On every PR / push to main: build + smoke test, the app available
+#   under the run's "Artifacts" (one zip with the CertificateGenerator folder).
 # - On a tag like v1.0.0: the zip is also attached to a GitHub Release.
 on:
   push:
@@ -74,10 +74,14 @@ jobs:
           Copy-Item "packaging\README.txt" "dist\CertificateGenerator\"
           Compress-Archive -Path "dist\CertificateGenerator" -DestinationPath "CertificateGenerator-windows.zip"
 
+      # Upload the folder itself, not our zip: GitHub always zips artifacts,
+      # so uploading a zip gave a zip inside a zip. Pointing at dist/ keeps
+      # the CertificateGenerator\ folder inside the single downloaded zip.
+      # (The release below gets our own zip, which GitHub doesn't re-zip.)
       - uses: actions/upload-artifact@v4
         with:
           name: CertificateGenerator-windows
-          path: CertificateGenerator-windows.zip
+          path: dist/
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
