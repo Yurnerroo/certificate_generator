@@ -6,11 +6,14 @@ no external hosting, and (aside from optional auto-translation) no dependency on
 internet.
 
 You fill in a simple Ukrainian-labeled web form (recipient names, course title, location,
-month/year), and the app renders one PDF certificate per recipient by compositing your
-text onto the real certificate design (`design_assets/certificate_template.png`) at the
-exact coordinates and fonts extracted from the original certificate PDF
-(`design_assets/layout_spec.json`). Long names/titles are automatically wrapped and, if
-still too large, the font size is shrunk until everything fits neatly inside its box.
+month/year), and the app renders one PDF certificate per recipient by writing your
+text onto the original vector certificate design (`design_assets/certificate_template.pdf`)
+at the exact positions (left edges and baselines) and fonts measured from the original
+certificate PDF (`design_assets/layout_spec.json`). The output is fully vector — sharp at
+any zoom or print size, with selectable text. Long names/titles are automatically wrapped
+(titles preferably on at most 2 lines, like the original) and, if still too large, the font
+size is shrunk until everything fits neatly inside its box. Auto-translated English course
+titles are written in sentence case ("Effective sales in the showroom").
 
 ## Windows: ready-to-run app (recommended for end users)
 
@@ -207,8 +210,10 @@ Both are gitignored — they're regenerated on every run and are not meant to be
 
 ## Design assets
 
-`design_assets/` contains the real certificate background (with only the 4 dynamic text
-areas whited out), the standalone logo, the exact box layout/fonts/colors extracted from
+`design_assets/` contains the vector certificate background `certificate_template.pdf`
+(the original design with only the sample text of the 4 dynamic boxes removed; rebuild it
+with `python scripts/make_vector_template.py`), the older raster `certificate_template.png`
+(used only by the dev comparison scripts), the standalone logo, the exact box layout/fonts/colors extracted from
 the original certificate PDF, and metric-compatible open-source fonts (Arimo, OFL
 licensed) used as substitutes for Arial/Arial-Bold. These are treated as fixed design
 inputs and are not modified by the app at runtime.

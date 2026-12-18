@@ -25,3 +25,18 @@ from app.services.translation import _fix_capitalization
 )
 def test_fix_capitalization(raw: str, expected: str):
     assert _fix_capitalization(raw) == expected
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("Effective Sales In The Showroom", "Effective sales in the showroom"),
+        ("CRM For B2B Sales Teams", "CRM for B2B sales teams"),
+        ("working With iPhone Apps", "Working with iPhone apps"),
+        ("", ""),
+    ],
+)
+def test_to_sentence_case(text, expected):
+    from app.services.translation import to_sentence_case
+
+    assert to_sentence_case(text) == expected
